@@ -653,6 +653,10 @@ class Window(Adw.ApplicationWindow):
             group = group or btn
             btn.set_active(i == self.sel_stage)
             btn.connect("toggled", lambda b, i=i: b.get_active() and self._select_stage(i))
+            # Capture phase: the button's own click gesture would otherwise claim the press first.
+            click = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+            click.connect("pressed", lambda _g, n, _x, _y, i=i: n == 2 and self._on_stage_double_click(i))
+            btn.add_controller(click)
             self.stage_box.append(btn)
             self.stage_values.append(value)
         n = len(self.data["dpi"])
@@ -696,6 +700,13 @@ class Window(Adw.ApplicationWindow):
         self.sel_stage = min(self.sel_stage, len(dpis) - 1)
         self._rebuild_stages()
         self._changed("dpi")
+
+    def _on_stage_double_click(self, i):
+        if i == self.data["dpi_active"]:
+            return
+        self.sel_stage = i
+        # Deferred: activating rebuilds the stage buttons, including the one handling this click.
+        GLib.idle_add(self._on_set_active_stage, None)
 
     def _on_set_active_stage(self, _b):
         self.data["dpi_active"] = self.sel_stage
