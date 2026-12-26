@@ -158,8 +158,9 @@ class Window(Adw.ApplicationWindow):
             ("power", self._power_page()),
         ):
             self.stack.add_named(widget, name)
+        # Restore without a transition: the stack fell back to the first re-added page, don't fade from it
         if visible:
-            self.stack.set_visible_child_name(visible)
+            self.stack.set_visible_child_full(visible, Gtk.StackTransitionType.NONE)
         self.batt_updated.set_label(self._batt_stamp)
         if hasattr(self, "status_lbl"):
             self._render_status()
